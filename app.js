@@ -116,7 +116,7 @@ const esMusical = (pid) => { const p = prog(pid); return Boolean(p && (p.format 
 const esDavid = () => { try { return localStorage.getItem('podcasts-perfil') === 'david'; } catch (e) { return false; } };
 const bnId = () => state.programes.find((p) => /blanc/i.test(p.nom))?.id || '';
 const NUMERATS = ['dialeg', 'pindola', 'tematic'];
-const NOMES_ANGEL = new Set(['bloqueja', 'bloq-cel', 'edita-bloqueig', 'invita-ep', 'invita-potencial', 'correu-emissora', 'nou-potencial', 'si-potencial', 'nou-programa', 'edita-programa', 'nova-persona', 'nou-convidat', 'edita-persona', 'renumera', 'importa', 'esborra-tot', 'exemple', 'treu-estudi', 'importa-agenda', 'nou-contacte', 'contacte']);
+const NOMES_ANGEL = new Set(['bloqueja', 'edita-bloqueig', 'invita-ep', 'invita-potencial', 'correu-emissora', 'nou-potencial', 'si-potencial', 'nou-programa', 'edita-programa', 'nova-persona', 'nou-convidat', 'edita-persona', 'renumera', 'importa', 'esborra-tot', 'exemple', 'treu-estudi', 'importa-agenda', 'nou-contacte', 'contacte']);
 // Quants artistes de cada costat té cada tipus d'episodi musical
 const SESSIO = 'Sessió de gravació';
 const TIPUS_EP = { sessio: ['Sessió de gravació (sense episodi concret)', 0], dialeg: ['Diàleg (clàssic ↔ contemporani)', 1], pindola: ['Píndola resum (4 clàssics + 4 alternatius)', 4], tematic: ['Temàtic (5 clàssics + 5 alternatius)', 5] };
@@ -348,8 +348,7 @@ function renderCal(m) {
       cells += `<div class="cell ${fora ? 'out' : est} ${ds === avui ? 'today' : ''} ${ds === ui.diaSel ? 'sel' : ''}" data-action="dia" data-date="${ds}">
         <div class="num">${d.getDate()}</div>
         ${festiu(ds) && !fora ? `<div class="fest-nom">${esc(festiu(ds))}</div>` : ''}
-        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => esDavid() ? `<div class="bloq-nom" title="${esc(textBloq(b))}">Bloquejat${b.part !== 'dia' ? `<span class="bloq-part"> · ${PARTS_BLOQ[b.part].toLowerCase()}</span>` : ''}</div>`
-          : `<button type="button" class="bloq-nom" data-action="bloq-cel" data-id="${b.id}" data-date="${ds}" title="${esc(textBloq(b))} · clica per editar o desbloquejar">Bloquejat${b.part !== 'dia' ? `<span class="bloq-part"> · ${PARTS_BLOQ[b.part].toLowerCase()}</span>` : ''}</button>`).join('') : ''}
+        ${!fora ? bloquejosDia(ds).slice(0, 1).map((b) => `<div class="bloq-nom" title="${esc(textBloq(b))}">Bloquejat${b.part !== 'dia' ? `<span class="bloq-part"> · ${PARTS_BLOQ[b.part].toLowerCase()}</span>` : ''}</div>`).join('') : ''}
         ${tots.slice(0, 3).join('')}
         ${tots.length > 3 ? `<button class="more" data-action="veure-setmana" data-date="${ds}">+${tots.length - 3} més</button>` : ''}
         <div class="dots">${items.slice(0, 4).map((g) => `<i style="--c:${color(g)}"></i>`).join('')}${ems.slice(0, 2).map((g) => `<i class="em" style="--c:${color(g)}"></i>`).join('')}</div>
@@ -359,6 +358,7 @@ function renderCal(m) {
     body = `<div class="month"><div class="dow">${DIES.map((d) => `<div>${d}</div>`).join('')}</div><div class="grid">${cells}</div></div>
       <div class="dia-sel dia-grup">
         <h3 class="${ui.diaSel === avui ? 'avui' : ''}">${ui.diaSel === avui ? 'Avui · ' : ''}${dataLlarga(ui.diaSel)}${festiu(ui.diaSel) ? ` · <span class="fest-txt">Festiu: ${esc(festiu(ui.diaSel))}</span>` : ''}</h3>
+        <p class="hint dia-hint">Clica un dia per veure'l aquí. Doble clic per afegir-hi una gravació.</p>
         ${liniesBloq(ui.diaSel)}
         ${sel.map(card).join('') + selEm.map(cardEmissio).join('') || '<p class="empty">Cap gravació aquest dia.</p>'}
         <div class="dia-bots"><button class="add" data-action="nova-dia" data-date="${ui.diaSel}">+ Afegir gravació</button>
@@ -2523,19 +2523,16 @@ $('#main').addEventListener('click', (e) => {
     case 'avui': ui.cursor = new Date(); ui.diaSel = ymd(new Date()); break;
     case 'mode': ui.mode = el.dataset.mode; if (ui.mode === 'setmana') ui.cursor = parseYmd(ui.diaSel); break;
     case 'veure-setmana': ui.cursor = parseYmd(date); ui.mode = 'setmana'; break;
-    case 'dia':
-      // Mòbil: selecciona el dia i en mostra la llista. Ordinador: crea una gravació aquell dia.
+    case 'dia': {
+      // Un clic selecciona el dia i en mostra la llista a sota. A l'ordinador, doble clic crea una gravació aquell dia.
+      const doble = !mobil.matches && ui.ultimClic?.date === date && Date.now() - ui.ultimClic.t < 450;
+      ui.ultimClic = doble ? null : { date, t: Date.now() };
       ui.diaSel = date;
-      if (mobil.matches) break;
+      if (!doble) break;
       render();
       return openGravacio(null, date);
-    case 'bloqueja': return openBloqueig(null, date || ui.diaSel);
-    // Ordinador: clicar el dia bloquejat l'obre per editar-lo o desbloquejar-lo. Mòbil: només selecciona el dia
-    case 'bloq-cel': {
-      if (mobil.matches) { ui.diaSel = date; break; }
-      const b = (state.bloquejos || []).find((x) => x.id === id);
-      return b && openBloqueig(b);
     }
+    case 'bloqueja': return openBloqueig(null, date || ui.diaSel);
     case 'edita-bloqueig': { const b = (state.bloquejos || []).find((x) => x.id === id); return b && openBloqueig(b); }
     case 'nova-dia': return openGravacio(null, date);
     case 'edita': { const g = state.gravacions.find((x) => x.id === id); return g && openGravacio(g); }

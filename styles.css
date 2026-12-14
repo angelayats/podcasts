@@ -209,7 +209,10 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent); ou
 .chip .t { font-weight: 700; }
 .chip.cancel, .card.cancel { opacity: .5; text-decoration: line-through; }
 .more { border: 0; background: none; color: var(--text); font-weight: 600; font-size: 12px; text-align: left; padding: 0 6px; cursor: pointer; text-decoration: underline; }
-.dia-sel { margin-top: 16px; display: none; }
+.dia-sel { margin-top: 16px; max-width: 760px; }
+.dia-hint { margin: -4px 0 10px; }
+.month .cell { user-select: none; }
+@media (max-width: 760px) { .dia-hint { display: none; } }
 
 /* ---------- Vista setmanal ---------- */
 .week { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
@@ -611,8 +614,6 @@ body.a-portada main { display: none; }
 .cell.bloq, .wday.bloq, .caixa.bloq { background: var(--dia-bloq); }
 .cell.bloq.mig, .wday.bloq.mig { background: var(--dia-bloq-mig); }
 .cell.bloq .num { color: var(--bloq-text); }
-button.bloq-nom { display: block; width: 100%; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-size: 11px; line-height: 1.2; cursor: pointer; }
-button.bloq-nom:hover .bloq-t { text-decoration: underline; }
 .bloq-nom { font-size: 11px; line-height: 1.2; color: var(--bloq-text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 @media (max-width: 760px) { .cell .bloq-nom { font-size: 9px; text-overflow: clip; } .cell .bloq-part { display: none; } }
 .bloq-linia { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; padding: 8px 10px; margin: 6px 0;
