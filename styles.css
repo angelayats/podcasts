@@ -625,10 +625,10 @@ body.a-portada main { display: none; }
 .dia-grup .dia-bots .bloq-add { flex: 1; }
 
 /* ---------- Planificació (Blanc & Negre) ---------- */
-:root { --pla-dialeg: #BFD7F5; --pla-pindola: #FFDB70; --pla-tematic: #D2B6F0; --pla-enviar: #FF7A1F; --pla-gravar: #1F66C9;
+:root { --pla-dialeg: #BFD7F5; --pla-pindola: #FFDB70; --pla-tematic: #D2B6F0; --pla-especial: #F6C3B5; --pla-enviar: #FF7A1F; --pla-gravar: #1F66C9;
   --pc-validat: #FFC94D; --pc-canvi: #FFC94D; --pc-guio: #B99DE6; --pc-gravat: #7FB0EE; --pc-emes: #9FDB95; --pc-pendent: #F4AFAF; --pla-mix: 100%; }
 @media (prefers-color-scheme: dark) { :root { --pla-mix: 32%; } }
-.t-dialeg { --pc: var(--pla-dialeg); } .t-pindola { --pc: var(--pla-pindola); } .t-tematic { --pc: var(--pla-tematic); }
+.t-dialeg { --pc: var(--pla-dialeg); } .t-pindola { --pc: var(--pla-pindola); } .t-tematic { --pc: var(--pla-tematic); } .t-especial { --pc: var(--pla-especial); }
 .pla-tauler { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
 .pla-t { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; text-align: left; border: 0; border-radius: 14px; padding: 10px 14px; color: #fff; cursor: pointer; font: inherit; min-width: 0; }
 .pla-t-enviar { background: var(--pla-enviar); } .pla-t-gravar { background: var(--pla-gravar); } .pla-t-guio { background: #6E4FC0; }
@@ -636,7 +636,7 @@ body.a-portada main { display: none; }
 .pla-t-ep { font-weight: 700; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
 .pla-llegenda { align-items: center; }
 .pla-llegenda .caixa, .pla-llegenda .caixa { margin-left: 0; margin-right: 6px; }
-.caixa.t-dialeg { background: var(--pla-dialeg); } .caixa.t-pindola { background: var(--pla-pindola); } .caixa.t-tematic { background: var(--pla-tematic); }
+.caixa.t-dialeg { background: var(--pla-dialeg); } .caixa.t-pindola { background: var(--pla-pindola); } .caixa.t-tematic { background: var(--pla-tematic); } .caixa.t-especial { background: var(--pla-especial); }
 .caixa.marca-enviar { background: var(--pla-enviar); } .caixa.marca-gravar { background: var(--pla-gravar); }
 .pla-taula table { font-size: 14px; }
 /* Capçalera fixa: queda sota la barra de dalt mentre baixes per la llista */

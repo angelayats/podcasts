@@ -493,9 +493,12 @@ const PLA_ESTATS = [['validat', 'Validat'], ['canvi', 'Canvi'], ['guio', 'Guió'
 const ESTATS_ENTREVISTA = [['confirmat', 'Confirmat'], ['cancons', 'Cançons'], ['guio', 'Guió'], ['gravat', 'Gravat'], ['editat', 'Editat'], ['enviat', 'Enviat'], ['emes', 'Emès'], ['noticia', 'Notícia']];
 // La casella que diu que ja s'ha enviat a l'emissora (el tauler «Enviar a l'emissora» la fa servir)
 const kEnvia = () => 'enviat';
-const TIPUS_PLA = { dialeg: 'Diàleg', pindola: 'Píndola', tematic: 'Temàtic', entrevista: 'Entrevista' };
+const TIPUS_PLA = { dialeg: 'Diàleg', pindola: 'Píndola', tematic: 'Temàtic', especial: 'Especial', entrevista: 'Entrevista' };
+// Especial (Nadal, aniversaris…): té el format d'un temàtic, però amb títol propi; no entra al cicle i Renumera no el mou
+const esEspecial = (g) => g?.tipusEp === 'tematic' && Boolean(g.especial);
+const nomTematic = (g) => (esEspecial(g) ? g.tema || g.titol || 'Especial per decidir' : `Temàtic ${g.tema || ''}`.trim());
 const estatsPla = (pid = ui.planProg) => (esMusical(pid) ? PLA_ESTATS : ESTATS_ENTREVISTA);
-const tipusPla = (g) => (esMusical(g.programaId) ? g.tipusEp : 'entrevista');
+const tipusPla = (g) => (esMusical(g.programaId) ? (esEspecial(g) ? 'especial' : g.tipusEp) : 'entrevista');
 // Caselles que surten en vermell clar mentre no estan fetes
 const rosaPla = (k, pid = ui.planProg) => (esMusical(pid) ? ['guio', 'gravat', 'enviat', 'emes'] : ['confirmat', 'cancons', 'guio', 'gravat', 'editat', 'enviat', 'emes']).includes(k);
 const capPla = (pid = ui.planProg) => (esMusical(pid) ? ['Clàssic / Títol', 'Alternatiu'] : ['Convidat', 'Cançons']);
@@ -521,7 +524,7 @@ function columnesPlaBase(g) {
   if (tipusPla(g) === 'entrevista') return [`<b>${esc(g.titol || 'Convidat per decidir')}</b>${g.descripcio ? ` · <span class="pla-desc">${esc(g.descripcio)}</span>` : ''}`,
     artCanco(g.cancons) || '<span class="pla-buit">cançons per triar</span>'];
   if (g.tipusEp === 'pindola') return [`<b><i>${esc(g.titol || 'Píndola resum')}</i></b> · ${artCanco(g.classics)}`, artCanco(g.contemporanis)];
-  if (g.tipusEp === 'tematic') return [`<b><i>Temàtic</i></b>${g.tema ? ' · ' + esc(g.tema) : ' · <span class="pla-buit">tema per decidir</span>'}${g.classics?.length ? ' · ' + artCanco(g.classics) : ''}`, artCanco(g.contemporanis)];
+  if (g.tipusEp === 'tematic') return [`<b><i>${esEspecial(g) ? '★ Especial' : 'Temàtic'}</i></b>${g.tema ? ' · ' + esc(g.tema) : ` · <span class="pla-buit">${esEspecial(g) ? 'títol' : 'tema'} per decidir</span>`}${g.classics?.length ? ' · ' + artCanco(g.classics) : ''}`, artCanco(g.contemporanis)];
   return [artDisc(g.classics?.[0]) || '<span class="pla-buit">clàssic per decidir</span>', artDisc(g.contemporanis?.[0]) || '<span class="pla-buit">alternatiu per decidir</span>'];
 }
 // Primera vegada que s'obre la planificació d'una entrevista: les caselles surten de l'estat, del checklist i de la notícia.
@@ -687,8 +690,8 @@ function renderPlanificacio(m) {
     </div>
     <div class="pla-tauler">${tauler.map(([k, nom, g]) => `<button class="pla-t pla-t-${k}" ${g ? `data-action="ves-pla" data-id="${g.id}"` : ''}>
       <span class="pla-t-nom">${nom}${k === 'enviar' && g?.emissio ? ` · <span class="pla-t-quan ${avisEnviament(g).cls}">${esc(avisEnviament(g).txt.replace(/^Enviar ?/, '') || 'avui')}</span>` : ''}</span>
-      <span class="pla-t-ep">${g ? `Ep. ${g.numero}${k === 'enviar' && g.emissio ? ' · ' + dataCurta(g.emissio) : ''} · ${esc(g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? 'Temàtic' + (g.tema ? ' ' + g.tema : '') : g.titol)}` : 'Tot fet ✓'}</span></button>`).join('')}</div>
-    <div class="legend pla-llegenda">${musical ? ['dialeg', 'pindola', 'tematic'].map((k) => `<span><span class="caixa t-${k}"></span>${TIPUS_PLA[k]}</span>`).join('') : ''}
+      <span class="pla-t-ep">${g ? `Ep. ${g.numero}${k === 'enviar' && g.emissio ? ' · ' + dataCurta(g.emissio) : ''} · ${esc(g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? nomTematic(g) : g.titol)}` : 'Tot fet ✓'}</span></button>`).join('')}</div>
+    <div class="legend pla-llegenda">${musical ? ['dialeg', 'pindola', 'tematic', 'especial'].map((k) => `<span><span class="caixa t-${k}"></span>${TIPUS_PLA[k]}</span>`).join('') : ''}
       <span><span class="caixa marca-enviar"></span>Per enviar</span><span><span class="caixa marca-gravar"></span>Per gravar</span>
       <span class="hint">${esc(p.nom)} · ${eps.length} ${musical ? 'episodis' : 'programes'}</span></div>
     ${blocRefer(p.id)}${blocAvisos(p.id)}${musical ? blocPropostes() : blocPotencials(p.id)}
@@ -720,7 +723,7 @@ function plaLlista() {
     <thead><tr><th>Núm.</th>${musical ? '<th>Tipus</th>' : ''}<th>Emissió</th><th>${capA}</th><th>${capB}</th>${est.map(([, n]) => `<th class="c">${n}</th>`).join('')}<th>Notes</th></tr></thead>
     <tbody>${rows.map((g) => { const [a, b] = columnesPla(g); return `<tr id="pla-${g.id}" class="t-${tipusPla(g)} ${marca(g)}">
       <td class="nowrap"><button class="pla-n" data-action="edita" data-id="${g.id}">${g.numero}</button>${etiqueta(g)}</td>
-      ${musical ? `<td>${TIPUS_PLA[g.tipusEp]}</td>` : ''}
+      ${musical ? `<td>${TIPUS_PLA[tipusPla(g)]}</td>` : ''}
       <td class="nowrap">${g.emissio ? dataCurta(g.emissio) : '—'}</td>
       <td class="pla-obre" data-action="edita" data-id="${g.id}">${a}${invPla(g)}</td>
       <td class="pla-obre" data-action="edita" data-id="${g.id}">${b}</td>
@@ -728,7 +731,7 @@ function plaLlista() {
       <td class="pla-notes">${esc(g.notes || '')}</td></tr>`; }).join('')}</tbody></table></div>`;
   const targetes = `<div class="pla-cards">${rows.map((g) => { const [a, b] = columnesPla(g); return `<div id="plac-${g.id}" class="pla-card t-${tipusPla(g)} ${marca(g)} ${est.length > 5 ? 'pla-7' : ''}">
       <button class="pla-cos" data-action="edita" data-id="${g.id}">
-        <span class="pla-cap"><b>${g.numero}</b>${musical ? ' · ' + TIPUS_PLA[g.tipusEp] : ''}${g.emissio ? ' · ' + dataCurta(g.emissio) : ''} ${etiqueta(g)}</span>
+        <span class="pla-cap"><b>${g.numero}</b>${musical ? ' · ' + TIPUS_PLA[tipusPla(g)] : ''}${g.emissio ? ' · ' + dataCurta(g.emissio) : ''} ${etiqueta(g)}</span>
         <span class="pla-l">${a}</span>${b ? `<span class="pla-l">${b}</span>` : ''}
         ${g.notes ? `<span class="pla-l pla-notes">${esc(g.notes)}</span>` : ''}
       </button>${invPla(g) ? `<div class="pla-inv-c">${invPla(g)}</div>` : ''}
@@ -748,7 +751,7 @@ function resultatCerca(tots, visibles, q, musical) {
     const w = q.split(' '), te = (a) => a && w.every((x) => clauCerca([a.artista, a.disc, a.canco].join(' ')).includes(x));
     return (g.classics || []).some(te) ? ' · clàssic' : (g.contemporanis || []).some(te) ? ' · alternatiu' : '';
   };
-  const nom = (g) => (g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? 'Temàtic ' + (g.tema || '') : g.titol) || '';
+  const nom = (g) => (g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? nomTematic(g) : g.titol) || '';
   const amagats = tots.length - visibles.length;
   el.className = 'pla-cerca-res si';
   el.innerHTML = `✓ «${paraula}» surt a ${tots.length === 1 ? '1 ' + (musical ? 'episodi' : 'programa') : tots.length + (musical ? ' episodis' : ' programes')}:
@@ -766,7 +769,7 @@ function textEmissora(g, enllac) {
   if (!musical) cos = [`El convidat d'aquesta setmana és: ${majus(g.titol) || '(convidat)'}`];
   else if (g.tipusEp === 'dialeg') cos = [`Episodi ${g.numero} · Diàleg`, `Clàssic: ${art(g.classics?.[0]) || '(per decidir)'}`, `Alternatiu: ${art(g.contemporanis?.[0]) || '(per decidir)'}`];
   else if (g.tipusEp === 'pindola') cos = [`Episodi ${g.numero} · ${g.titol || 'Píndola resum'}`, `Clàssics: ${noms(g.classics) || '(per decidir)'}`, `Alternatius: ${noms(g.contemporanis) || '(per decidir)'}`];
-  else cos = [`Episodi ${g.numero} · Temàtic${g.tema ? ': ' + g.tema : ''}`, `Clàssics: ${noms(g.classics) || '(per decidir)'}`, `Alternatius: ${noms(g.contemporanis) || '(per decidir)'}`];
+  else cos = [`Episodi ${g.numero} · ${esEspecial(g) ? 'Especial' : 'Temàtic'}${g.tema ? ': ' + g.tema : ''}`, `Clàssics: ${noms(g.classics) || '(per decidir)'}`, `Alternatius: ${noms(g.contemporanis) || '(per decidir)'}`];
   return [`Hola, us adjunto en l'enllaç el programa de la setmana que ve de ${p?.nom || 'el podcast'}.`, '',
     ...cos, '', enllac || '[enllaç de WeTransfer]', '', 'Moltes gràcies.', '', 'Àngel Ayats.'].join('\n');
 }
@@ -776,7 +779,7 @@ function correuEmissora(idTria) {
   let pendents = eps.filter((g) => !fet(g, kEnvia(pid))).slice(0, 12);
   if (tria && !pendents.includes(tria)) pendents = [tria, ...pendents];
   if (!pendents.length) return toast('No hi ha cap programa pendent d\'enviar.');
-  const nomEp = (g) => `${g.numero} · ${g.emissio ? `enviar ${dataBreu(diaEnviament(g.emissio))} · emissió ${dataBreu(g.emissio)} · ` : ''}${g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? 'Temàtic ' + (g.tema || '') : g.titol}`;
+  const nomEp = (g) => `${g.numero} · ${g.emissio ? `enviar ${dataBreu(diaEnviament(g.emissio))} · emissió ${dataBreu(g.emissio)} · ` : ''}${g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? nomTematic(g) : g.titol}`;
   openDialog(`<h3>Correu a l'emissora</h3>
     <label>Programa <select name="ep">${pendents.map((g, i) => `<option value="${g.id}" ${(tria ? g === tria : !i) ? 'selected' : ''}>${esc(nomEp(g))}</option>`).join('')}</select></label>
     <label>Enllaç de WeTransfer <input name="enllac" type="url" placeholder="https://we.tl/…" autocomplete="off"></label>
@@ -916,12 +919,15 @@ function calculaRenumeracio(pid) {
   if (!esMusical(pid)) return renumeracioEntrevista(pid);
   const eps = episodisPla(pid);
   const ultEmes = eps.reduce((ix, g, i) => (fet(g, 'emes') ? i : ix), -1);
-  const fixos = eps.slice(0, ultEmes + 1), resta = eps.slice(ultEmes + 1);
+  const fixos = eps.slice(0, ultEmes + 1), totaResta = eps.slice(ultEmes + 1);
+  // Els especials es queden on són i no compten per al cicle de diàlegs, píndoles i temàtics
+  const especials = totaResta.map((g, i) => [g, i]).filter(([g]) => esEspecial(g));
+  const resta = totaResta.filter((g) => !esEspecial(g)), fx = fixos.filter((g) => !esEspecial(g));
   let grup = [];                                              // diàlegs ja emesos del grup en curs
-  for (let i = fixos.length - 1; i >= 0 && fixos[i].tipusEp === 'dialeg'; i--) grup.unshift(fixos[i]);
+  for (let i = fx.length - 1; i >= 0 && fx[i].tipusEp === 'dialeg'; i--) grup.unshift(fx[i]);
   let pinds = 0;                                              // píndoles des de l'últim temàtic
-  for (let i = fixos.length - 1; i >= 0 && fixos[i].tipusEp !== 'tematic'; i--) if (fixos[i].tipusEp === 'pindola') pinds++;
-  let nP = fixos.filter((g) => g.tipusEp === 'pindola').length;
+  for (let i = fx.length - 1; i >= 0 && fx[i].tipusEp !== 'tematic'; i--) if (fx[i].tipusEp === 'pindola') pinds++;
+  let nP = fx.filter((g) => g.tipusEp === 'pindola').length;
   const dialegs = resta.filter((g) => g.tipusEp === 'dialeg'), tematics = resta.filter((g) => g.tipusEp === 'tematic');
   const velles = resta.filter((g) => g.tipusEp === 'pindola'), nous = [], ordre = [];
   const posaPindola = () => {
@@ -935,6 +941,7 @@ function calculaRenumeracio(pid) {
   for (const d of dialegs) { if (grup.length === 4) posaPindola(); ordre.push([d, {}]); grup.push(d); }
   if (grup.length === 4) posaPindola();
   tematics.forEach((t) => ordre.push([t, {}]));
+  especials.forEach(([g, i]) => ordre.splice(Math.min(i, ordre.length), 0, [g, {}]));
   const num = numeraOrdre(ordre, fixos);
   const canvis = ordre.filter(([g, x]) => g.numero !== x.numero || (x.emissio && g.emissio !== x.emissio) || (x.titol && g.titol !== x.titol)).length;
   return { ordre, nous, sobrants: velles, canvis, desDe: fixos.length ? num - ordre.length + 1 : 1, finsA: num };
@@ -1027,7 +1034,7 @@ async function exportaPla(eps) {
     sh.getRow(r).height = 20;
   });
   // Llegenda
-  const llegenda = musical ? [['Diàleg', hx(COL_TIPUS.dialeg)], ['Píndola', hx(COL_TIPUS.pindola)], ['Temàtic', hx(COL_TIPUS.tematic)]] : [];
+  const llegenda = musical ? [['Diàleg', hx(COL_TIPUS.dialeg)], ['Píndola', hx(COL_TIPUS.pindola)], ['Temàtic', hx(COL_TIPUS.tematic)], ['Especial', hx(COL_TIPUS.especial)]] : [];
   [...llegenda, ['Emès', hx(COL_FET.emes)], ['Gravat', hx(COL_FET.gravat)], ['Pendent', C.pendent]].forEach(([t, col], i) => {
     const r = 4 + Math.floor(i / 3), c = 8 + (i % 3) * 2;
     sh.mergeCells(r, c, r, c + 1);
@@ -1049,7 +1056,7 @@ async function exportaPla(eps) {
     const vals = !musical ? [g.titol || '', g.descripcio || '', textCanco(g.cancons).join('\n')]
       : t === 'dialeg' ? [c0.artista || '', c0.disc || '', n0.artista || '', n0.disc || '']
         : t === 'pindola' ? [g.titol || 'Píndola resum', textCanco(g.classics).join(', '), textCanco(g.contemporanis).join(', '), '']
-          : ['Temàtic' + (g.tema ? ' · ' + g.tema : ''), textCanco(g.classics).join(', '), textCanco(g.contemporanis).join(', '), ''];
+          : [(esEspecial(g) ? 'Especial' : 'Temàtic') + (g.tema ? ' · ' + g.tema : ''), textCanco(g.classics).join(', '), textCanco(g.contemporanis).join(', '), ''];
     r.values = musical ? [g.numero, TIPUS_PLA[t], data, ...vals, ...est.map(([k]) => (fet(g, k) ? SI : NO)), g.notes || '']
       : [g.numero, data, ...vals, ...est.map(([k]) => (fet(g, k) ? SI : NO)), g.notes || ''];
     r.eachCell({ includeEmpty: true }, (cel, c) => {
@@ -1126,11 +1133,11 @@ function filaPla(g) {
   const [a, b] = t === 'entrevista' ? [[g.titol || 'Convidat per decidir', g.descripcio], textCanco(g.cancons)]
     : t === 'dialeg' ? [[c0.artista || 'Clàssic per decidir', c0.disc], [k0.artista || 'Alternatiu per decidir', k0.disc]]
       : t === 'pindola' ? [[g.titol || 'Píndola resum', ...textCanco(g.classics)], ['', ...textCanco(g.contemporanis)]]
-        : [['Temàtic', g.tema || 'Tema per decidir', ...textCanco(g.classics)], ['', ...textCanco(g.contemporanis)]];
+        : [[esEspecial(g) ? 'Especial' : 'Temàtic', g.tema || (esEspecial(g) ? 'Títol per decidir' : 'Tema per decidir'), ...textCanco(g.classics)], ['', ...textCanco(g.contemporanis)]];
   return { g, t, a: a.filter(Boolean), b: b.filter(Boolean) };
 }
 const taulerPla = (eps) => {
-  const nomEp = (g) => (g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? `Temàtic ${g.tema || ''}`.trim() : g.titol);
+  const nomEp = (g) => (g.tipusEp === 'dialeg' ? titolDialeg({ classics: g.classics || [], contemporanis: g.contemporanis || [] }) || g.titol : g.tipusEp === 'tematic' ? nomTematic(g) : g.titol);
   return [["Enviar a l'emissora", kEnvia(), '#FF7A1F', true], ['Proper a gravar', 'gravat', '#1F66C9'], ['Proper guió', 'guio', '#6E4FC0']].map(([nom, k, col, ambData]) => {
     const g = (k === 'guio' && eps.find((x) => x.referGuio)) || eps.find((x) => !fet(x, k));
     return { nom, col, g, text: g ? `Ep. ${g.numero}${ambData && g.emissio ? ' · ' + dataNum(g.emissio) : ''} · ${nomEp(g)}` : 'Tot fet' };
@@ -1138,7 +1145,7 @@ const taulerPla = (eps) => {
 };
 const slugPla = () => (prog(ui.planProg)?.nom || 'Planificacio').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'i').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const nomFitxerPla = (ext) => `${slugPla()}-Planificacio-${ymd(new Date())}.${ext}`;
-const COL_TIPUS = { dialeg: '#BFD7F5', pindola: '#FFDB70', tematic: '#D2B6F0', entrevista: '#D6DCEC' };
+const COL_TIPUS = { dialeg: '#BFD7F5', pindola: '#FFDB70', tematic: '#D2B6F0', especial: '#F6C3B5', entrevista: '#D6DCEC' };
 const COL_FET = { enviat: '#FFB27A', validat: '#FFC94D', canvi: '#FFC94D', confirmat: '#FFC94D', cancons: '#9FD9C9', guio: '#B99DE6', gravat: '#7FB0EE', editat: '#7FD0D6', emes: '#9FDB95', noticia: '#D9D46E' };
 
 // Desa o comparteix un fitxer (al mòbil, el full de compartir: WhatsApp, Mail, Fitxers…)
@@ -1241,7 +1248,7 @@ async function pdfPla(eps) {
   });
   // Llegenda al final
   const ly = Math.min(doc.lastAutoTable.finalY + 5, 200);
-  [...(musical ? [['Diàleg', COL_TIPUS.dialeg], ['Píndola', COL_TIPUS.pindola], ['Temàtic', COL_TIPUS.tematic]] : []), ['Per enviar', '#FF7A1F'], ['Per gravar', '#1F66C9'], ['Pendent', '#F4AFAF']].forEach(([t, c], i) => {
+  [...(musical ? [['Diàleg', COL_TIPUS.dialeg], ['Píndola', COL_TIPUS.pindola], ['Temàtic', COL_TIPUS.tematic], ['Especial', COL_TIPUS.especial]] : []), ['Per enviar', '#FF7A1F'], ['Per gravar', '#1F66C9'], ['Pendent', '#F4AFAF']].forEach(([t, c], i) => {
     const lx = M + i * 30;
     doc.setFillColor(...rgb(c)); doc.rect(lx, ly - 3, 4, 4, 'F');
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.setTextColor(60); doc.text(t, lx + 5.5, ly);
@@ -1929,7 +1936,8 @@ function openGravacio(g, dataPerDefecte) {
     </fieldset>
     <fieldset class="nomes-musical musica"><legend>🎵 Contingut de l'episodi</legend>
       <label>Tipus d'episodi <select name="tipusEp">${Object.entries(TIPUS_EP).map(([k, [nom]]) => `<option value="${k}" ${(g.tipusEp || (g.numero || g.classics?.length ? 'dialeg' : 'sessio')) === k ? 'selected' : ''}>${nom}</option>`).join('')}</select></label>
-      <label class="nomes-tematic">Nom del temàtic <input name="tema" value="${esc(g.tema || '')}" placeholder="Ex.: Guitarres" autocomplete="off"></label>
+      <label class="check nomes-tematic"><input type="checkbox" name="especial" value="1" ${g.especial ? 'checked' : ''}> ★ Especial (Nadal, aniversari…): títol propi, i «Renumera» no el mou de lloc</label>
+      <label class="nomes-tematic"><span id="lblTema">Nom del temàtic</span> <input name="tema" value="${esc(g.tema || '')}" placeholder="Ex.: Guitarres" autocomplete="off"></label>
       <div class="musica-cols">${[['c', 'Clàssics', g.classics], ['k', 'Contemporanis / alternatius', g.contemporanis]].map(([pre, nom, llista]) => `
         <div><h4>${nom}</h4>${[0, 1, 2, 3, 4].map((i) => `<div class="art-fila" data-i="${i}">
           <input name="${pre}_art_${i}" value="${esc(llista?.[i]?.artista || '')}" placeholder="Artista" autocomplete="off">
@@ -2007,7 +2015,7 @@ function openGravacio(g, dataPerDefecte) {
         const m = llegeixMusica(f);
         Object.assign(dades, m);
         if (m.tipusEp === 'dialeg') dades.titol = titolDialeg(m) || dades.titol;
-        if (m.tipusEp === 'tematic') dades.titol = m.tema ? `Temàtic ${m.tema}` : 'Temàtic per decidir';
+        if (m.tipusEp === 'tematic') dades.titol = m.especial ? m.tema || 'Especial per decidir' : m.tema ? `Temàtic ${m.tema}` : 'Temàtic per decidir';
         // Temàtic: 10 cançons de 10 artistes diferents
         if (m.tipusEp === 'tematic') {
           const noms = [...m.classics, ...m.contemporanis].map((a) => clauCerca(a.artista));
@@ -2019,7 +2027,7 @@ function openGravacio(g, dataPerDefecte) {
       // En David: el que no pot canviar es queda com estava (el servidor també ho comprova)
       if (esDavid()) {
         const numerat = !nou && NUMERATS.includes(g.tipusEp);
-        const fixos = numerat ? ['numero', 'tipusEp', 'programaId', 'estat', 'emissio', 'horaEmissio', 'tema', 'enllac', ...(g.tipusEp === 'dialeg' ? ['classics'] : ['titol'])]
+        const fixos = numerat ? ['numero', 'tipusEp', 'especial', 'programaId', 'estat', 'emissio', 'horaEmissio', 'tema', 'enllac', ...(g.tipusEp === 'dialeg' ? ['classics'] : ['titol'])]
           : ['numero', 'tipusEp', 'programaId', 'estat'];
         // Píndoles i temàtics: els artistes clàssics no canvien; només se'n posen les cançons
         if (numerat && g.tipusEp !== 'dialeg') {
@@ -2279,7 +2287,8 @@ function missatgeBN(f) {
     if (!a && !c) return '';
     return `${a || '(artista per decidir)'}${ambDisc ? (d ? ` — ${d}` : '') : (c ? ` — «${c}»` : '')}${u && !ambDisc ? ' · ' + u : ''}`;
   };
-  const cap = `BLANC & NEGRE · Episodi ${v('numero') || '—'} · ${{ dialeg: 'DIÀLEG', pindola: 'PÍNDOLA RESUM', tematic: 'TEMÀTIC' }[tipus]} · Emissió ${dia}`;
+  const especial = tipus === 'tematic' && Boolean(f.elements.especial?.checked);
+  const cap = `BLANC & NEGRE · Episodi ${v('numero') || '—'} · ${especial ? 'ESPECIAL' : { dialeg: 'DIÀLEG', pindola: 'PÍNDOLA RESUM', tematic: 'TEMÀTIC' }[tipus]} · Emissió ${dia}`;
   let cos = [];
   if (tipus === 'dialeg') {
     cos = [`Clàssic: ${fila('c', 0, true) || '(per decidir)'}`, `Contemporani: ${fila('k', 0, true) || '(per decidir)'}`];
@@ -2289,7 +2298,7 @@ function missatgeBN(f) {
       'Si falta la cançó d’algun clàssic, tria la més representativa.'];
   } else {
     const cl = [0, 1, 2, 3, 4].map((i) => fila('c', i)).filter(Boolean), ct = [0, 1, 2, 3, 4].map((i) => fila('k', i)).filter(Boolean);
-    cos = [`Tema: ${v('tema') || '(per decidir)'}`, 'Clàssics:', ...(cl.length ? cl.map((x, i) => `${i + 1}. ${x}`) : ['(per decidir)']),
+    cos = [`${especial ? 'Títol' : 'Tema'}: ${v('tema') || '(per decidir)'}`, 'Clàssics:', ...(cl.length ? cl.map((x, i) => `${i + 1}. ${x}`) : ['(per decidir)']),
       'Veus del present:', ...(ct.length ? ct.map((x, i) => `${i + 6}. ${x}`) : ['(per decidir)'])];
   }
   if (cos.some((x) => /per decidir/.test(x))) cos.push("Hi ha artistes o cançons per decidir: proposa-me'n abans de fer el guió i espera que els triï.");
@@ -2298,7 +2307,7 @@ function missatgeBN(f) {
   const quin = tipus === 'dialeg' ? [art('c'), art('k')].filter(Boolean).join(' – ')
     : tipus === 'tematic' ? v('tema')
     : (v('titol') && !/^p[ií]ndola resum$/i.test(v('titol')) ? v('titol') : [0, 1, 2, 3].map((i) => v(`c_art_${i}`)).filter(Boolean).join(', '));
-  const nomXat = [v('numero') || '—', { dialeg: 'Diàleg', pindola: 'Píndola', tematic: 'Temàtic' }[tipus], quin].filter(Boolean).join(' · ');
+  const nomXat = [v('numero') || '—', especial ? 'Especial' : { dialeg: 'Diàleg', pindola: 'Píndola', tematic: 'Temàtic' }[tipus], quin].filter(Boolean).join(' · ');
   return [nomXat, '', cap, ...cos, ...(v('notes') ? [`Notes: ${v('notes')}`] : []), '',
     'Fes el guió seguint les instruccions del projecte per a aquest tipus d’episodi, damunt la seva plantilla.'].join('\n');
 }
@@ -2390,7 +2399,8 @@ function llegeixMusica(f) {
     if (canco && camp(`${pre}_url_${i}`)) a.url = camp(`${pre}_url_${i}`);   // enllaç a Apple Music
     return a;
   }).filter((a) => a.artista);
-  return { tipusEp, tema: tipusEp === 'tematic' ? String(f.get('tema') || '').trim() : '', classics: llista('c'), contemporanis: llista('k') };
+  return { tipusEp, tema: tipusEp === 'tematic' ? String(f.get('tema') || '').trim() : '', especial: tipusEp === 'tematic' && f.get('especial') ? true : undefined,
+    classics: llista('c'), contemporanis: llista('k') };
 }
 const titolDialeg = (m) => [m.classics[0]?.artista, m.contemporanis[0]?.artista].filter(Boolean).join(' - ');
 // Mostra o amaga parts del formulari segons el programa (entrevista / musical) i el tipus d'episodi
@@ -2408,6 +2418,9 @@ function actualitzaFormat(f) {
   mostra('.nomes-pindola', musical && tipus === 'pindola');
   mostra('.nomes-canco', musical && (tipus === 'pindola' || tipus === 'tematic'));   // píndoles i temàtics: una cançó per artista
   mostra('.nomes-tematic', musical && tipus === 'tematic');
+  const esp = Boolean(f.elements.especial?.checked);
+  if ($('#lblTema')) $('#lblTema').textContent = esp ? "Títol de l'especial" : 'Nom del temàtic';
+  if (f.elements.tema) f.elements.tema.placeholder = esp ? 'Ex.: El Nadal que portem a dins' : 'Ex.: Guitarres';
   mostra('.no-dialeg', !musical || (tipus !== 'dialeg' && tipus !== 'tematic'));   // diàlegs i temàtics: el títol es fa sol
   f.querySelectorAll('.art-fila').forEach((el) => { el.hidden = Number(el.dataset.i) >= n; });
   $('#lblTitol').textContent = !musical ? 'Convidat' : tipus === 'sessio' ? 'Títol' : 'Títol (p. ex. Píndola resum 7)';
