@@ -1145,7 +1145,7 @@ const taulerPla = (eps) => {
 };
 const slugPla = () => (prog(ui.planProg)?.nom || 'Planificacio').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/&/g, 'i').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const nomFitxerPla = (ext) => `${slugPla()}-Planificacio-${ymd(new Date())}.${ext}`;
-const COL_TIPUS = { dialeg: '#BFD7F5', pindola: '#FFDB70', tematic: '#D2B6F0', especial: '#F6C3B5', entrevista: '#D6DCEC' };
+const COL_TIPUS = { dialeg: '#BFD7F5', pindola: '#FFDB70', tematic: '#D2B6F0', especial: '#B5E2DA', entrevista: '#D6DCEC' };
 const COL_FET = { enviat: '#FFB27A', validat: '#FFC94D', canvi: '#FFC94D', confirmat: '#FFC94D', cancons: '#9FD9C9', guio: '#B99DE6', gravat: '#7FB0EE', editat: '#7FD0D6', emes: '#9FDB95', noticia: '#D9D46E' };
 
 // Desa o comparteix un fitxer (al mòbil, el full de compartir: WhatsApp, Mail, Fitxers…)
