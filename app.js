@@ -551,7 +551,7 @@ const NOMS_CAMPS = { referGuio: 'guió per refer', classics: 'cançons dels clà
 const avisosDavid = (pid) => (esDavid() ? [] : state.gravacions.filter((g) => g.david && !g.david.vist && g.programaId === pid)
   .sort((a, b) => (Number(a.numero) || 1e6) - (Number(b.numero) || 1e6) || ordena(a, b)));
 const propostesPendents = () => state.propostes.filter((x) => (x.estat || 'pendent') === 'pendent');
-const avisPrograma = (pid) => { const n = esDavid() ? 0 : avisosDavid(pid).length + propostesPendents().length; return n ? ` <span class="avis-n" title="Canvis i propostes d'en David">${n}</span>` : ''; };
+const avisPrograma = (pid) => { const n = esDavid() ? 0 : avisosDavid(pid).length + propostesPendents().filter((x) => x.autor !== 'angel').length; return n ? ` <span class="avis-n" title="Canvis i idees d'en David">${n}</span>` : ''; };
 const quanDavid = (g) => { const q = g.david?.quan || ''; return q ? `${dataCurta(q.slice(0, 10))} ${q.slice(11, 16)}` : ''; };
 function blocRefer(pid) {
   if (esDavid()) return '';
@@ -576,85 +576,100 @@ function avisosVistos() {
   avisosDavid(ui.planProg).forEach((g) => { g.david = { ...g.david, vist: true }; });
   save(); render(); toast('Canvis marcats com a vistos.');
 }
-const ESTAT_PROP = { pendent: 'Pendent', acceptada: 'Acceptada', descartada: 'Descartada' };
-const textProposta = (x) => (x.tipus === 'tematic' ? `Temàtic · <b>${esc(x.tema || '')}</b>`
+const ESTAT_PROP = { pendent: 'Pendent', acceptada: 'A la planificació', descartada: 'Descartada' };
+const textProposta = (x) => (x.tipus === 'especial' ? `<span class="idea-tipus t-especial">★ Especial</span> <b>${esc(x.tema || '')}</b>`
+  : x.tipus === 'tematic' ? `<span class="idea-tipus t-tematic">Temàtic</span> <b>${esc(x.tema || '')}</b>`
   : `${artDisc(x.classic) || '<span class="pla-buit">clàssic</span>'} ↔ ${artDisc(x.alternatiu) || '<span class="pla-buit">alternatiu per decidir</span>'}`);
+const autorIdea = (x) => (x.autor === 'angel' ? "l'Angel" : 'en David');
+const meva = (x) => (x.autor === 'angel') === !esDavid();
 function blocPropostes() {
   const david = esDavid();
-  const ll = david
-    ? [...state.propostes].sort((a, b) => (a.estat === 'pendent' ? 0 : 1) - (b.estat === 'pendent' ? 0 : 1) || String(b.creada || '').localeCompare(String(a.creada || ''))).slice(0, 15)
-    : propostesPendents();
-  if (!ll.length) return '';
-  return `<div class="pla-prop"><div class="pla-avis-cap"><b>💡 ${david ? 'Les teves propostes' : `Propostes d'en David (${ll.length})`}</b></div>
-    ${ll.map((x) => `<div class="pla-prop-l"><div class="pla-prop-txt"><span>${textProposta(x)}</span>${x.notes ? `<span class="hint">${esc(x.notes)}</span>` : ''}</div>
-      <div class="pla-prop-b">${david
-        ? (x.estat === 'pendent' ? `<span class="pla-prop-e">Pendent</span><button class="btn small" data-action="proposta" data-id="${x.id}">Edita</button>`
-          : `<span class="pla-prop-e e-${esc(x.estat)}">${ESTAT_PROP[x.estat] || esc(x.estat)}${x.ep ? ' · Ep. ' + x.ep : ''}</span>`)
-        : `<button class="btn small primary" data-action="accepta-proposta" data-id="${x.id}">Accepta</button><button class="btn small" data-action="descarta-proposta" data-id="${x.id}">Descarta</button>`}</div></div>`).join('')}</div>`;
+  const pend = propostesPendents().sort((a, b) => String(b.creada || '').localeCompare(String(a.creada || '')));
+  // En David també veu com han acabat les seves últimes idees
+  const resoltes = david ? state.propostes.filter((x) => (x.estat || 'pendent') !== 'pendent' && x.autor !== 'angel')
+    .sort((a, b) => String(b.resolta || '').localeCompare(String(a.resolta || ''))).slice(0, 5) : [];
+  const ll = [...pend, ...resoltes];
+  const bots = (x) => {
+    if ((x.estat || 'pendent') !== 'pendent') return `<span class="pla-prop-e e-${esc(x.estat)}">${ESTAT_PROP[x.estat] || esc(x.estat)}${x.ep ? ' · Ep. ' + x.ep : ''}</span>`;
+    if (david) return meva(x) ? `<button class="btn small" data-action="proposta" data-id="${x.id}">Edita</button>` : '';
+    return `<button class="btn small primary" data-action="accepta-proposta" data-id="${x.id}">A la planificació</button><button class="btn small" data-action="proposta" data-id="${x.id}">Edita</button><button class="btn small" data-action="descarta-proposta" data-id="${x.id}">Descarta</button>`;
+  };
+  return `<div class="pla-prop"><div class="pla-avis-cap"><b>💡 Idees de Blanc &amp; Negre${pend.length ? ` (${pend.length})` : ''}</b><button class="btn small" data-action="proposta">+ Nova idea</button></div>
+    ${ll.length ? ll.map((x) => `<div class="pla-prop-l"><div class="pla-prop-txt"><span>${textProposta(x)}</span>${x.notes ? `<span class="hint idea-notes">${esc(x.notes)}</span>` : ''}
+      <span class="hint">Proposada per ${autorIdea(x)}${x.creada ? ' · ' + dataCurta(x.creada) : ''}</span></div>
+      <div class="pla-prop-b">${bots(x)}</div></div>`).join('') : '<p class="hint">Encara no hi ha cap idea. Les que afegiu amb «💡 Nova idea» sortiran aquí, i les veureu tots dos.</p>'}</div>`;
 }
 function openProposta(x) {
   const nou = !x;
-  x = x || { id: uid(), tipus: 'dialeg', classic: {}, alternatiu: {}, tema: '', notes: '', estat: 'pendent' };
+  x = x || { id: uid(), tipus: 'tematic', classic: {}, alternatiu: {}, tema: '', notes: '', estat: 'pendent' };
   const v = (o, k) => esc(o?.[k] || '');
-  openDialog(`<h3>${nou ? 'Nova proposta' : 'Edita la proposta'}</h3>
-    <p class="help">L'Angel la revisarà. Si l'accepta, entrarà a la planificació en el primer lloc per decidir.</p>
-    <label>Tipus <select name="tipus"><option value="dialeg" ${x.tipus !== 'tematic' ? 'selected' : ''}>Diàleg (clàssic ↔ alternatiu)</option><option value="tematic" ${x.tipus === 'tematic' ? 'selected' : ''}>Temàtic</option></select></label>
+  const tipusOpt = [['tematic', 'Temàtic'], ['especial', '★ Especial'], ['dialeg', 'Diàleg (clàssic ↔ alternatiu)']];
+  openDialog(`<h3>💡 ${nou ? 'Nova idea' : "Edita l'idea"} · Blanc &amp; Negre</h3>
+    <p class="help">${esDavid() ? "Es guarda a la bústia d'idees. L'Angel decidirà quan entra a la planificació." : "Es guarda a la bústia d'idees, que veieu tots dos. Quan vulguis, «A la planificació» la posa al primer lloc per decidir."}</p>
+    <label>Tipus <select name="tipus">${tipusOpt.map(([k, nom]) => `<option value="${k}" ${(x.tipus || 'dialeg') === k ? 'selected' : ''}>${nom}</option>`).join('')}</select></label>
     <div class="prop-dialeg">
       <div class="row"><label>Clàssic <input name="ca" value="${v(x.classic, 'artista')}" placeholder="Artista" autocomplete="off"></label><label>Disc <input name="cd" value="${v(x.classic, 'disc')}" autocomplete="off"></label></div>
       <div class="row"><label>Alternatiu <input name="aa" value="${v(x.alternatiu, 'artista')}" placeholder="Artista (si el tens)" autocomplete="off"></label><label>Disc <input name="ad" value="${v(x.alternatiu, 'disc')}" autocomplete="off"></label></div>
     </div>
-    <label class="prop-tematic">Tema <input name="tema" value="${v(x, 'tema')}" placeholder="Ex.: Guitarres" autocomplete="off"></label>
-    <label>Notes <textarea name="notes" rows="3">${esc(x.notes || '')}</textarea></label>`, {
+    <label class="prop-tematic"><span id="lblIdea">Tema</span> <input name="tema" value="${v(x, 'tema')}" placeholder="Ex.: Guitarres" autocomplete="off"></label>
+    <label>Notes <textarea name="notes" rows="4" placeholder="Cançons possibles, per què és bona idea, enllaços…">${esc(x.notes || '')}</textarea></label>`, {
     onSave(f) {
       const t = (k) => String(f.get(k) || '').trim(), tipus = f.get('tipus');
       const ad = (a, d) => (a ? { artista: a, ...(d ? { disc: d } : {}) } : {});
-      const d = tipus === 'tematic' ? { tipus, tema: t('tema'), classic: {}, alternatiu: {}, notes: t('notes') }
+      const tm = tipus !== 'dialeg';
+      const d = tm ? { tipus, tema: t('tema'), classic: {}, alternatiu: {}, notes: t('notes') }
         : { tipus, tema: '', classic: ad(t('ca'), t('cd')), alternatiu: ad(t('aa'), t('ad')), notes: t('notes') };
-      if (tipus === 'tematic' ? !d.tema : !d.classic.artista) { toast(tipus === 'tematic' ? 'Posa el tema.' : 'Posa almenys el clàssic.'); return false; }
+      if (tm ? !d.tema : !d.classic.artista) { toast(tipus === 'especial' ? "Posa el títol de l'especial." : tm ? 'Posa el tema.' : 'Posa almenys el clàssic.'); return false; }
       if (nou) state.propostes.push({ ...x, ...d, creada: ymd(new Date()), autor: esDavid() ? 'david' : 'angel' });
       else Object.assign(x, d);
-      toast(nou ? "Proposta enviada a l'Angel." : 'Proposta desada.');
+      toast(nou ? "Idea guardada a la bústia de Blanc & Negre." : 'Idea desada.');
     },
-    onDelete: nou ? null : () => {
-      if (!confirm('Retirar aquesta proposta?')) return false;
+    onDelete: nou || (esDavid() && !meva(x)) ? null : () => {
+      if (!confirm('Esborrar aquesta idea de la bústia?')) return false;
       state.propostes = state.propostes.filter((p) => p.id !== x.id);
-      toast('Proposta retirada.');
+      toast('Idea esborrada.');
     },
   });
   const f = $('#dlgForm');
-  const mostra = () => { const tm = f.elements.tipus.value === 'tematic'; f.querySelector('.prop-dialeg').hidden = tm; f.querySelector('.prop-tematic').hidden = !tm; };
+  const mostra = () => {
+    const tp = f.elements.tipus.value, tm = tp !== 'dialeg';
+    f.querySelector('.prop-dialeg').hidden = tm; f.querySelector('.prop-tematic').hidden = !tm;
+    $('#lblIdea').textContent = tp === 'especial' ? "Títol de l'especial" : 'Tema';
+    f.elements.tema.placeholder = tp === 'especial' ? 'Ex.: El Nadal que no surt a les postals' : 'Ex.: Guitarres';
+  };
   f.onchange = mostra; mostra();
 }
 // Acceptar: ocupa el primer diàleg (o temàtic) per decidir que encara no s'ha emès; si no n'hi ha, s'afegeix al final
 function acceptaProposta(id) {
   const x = state.propostes.find((p) => p.id === id);
   if (!x) return;
-  const pid = ui.planProg || bnId(), tipus = x.tipus === 'tematic' ? 'tematic' : 'dialeg';
+  const pid = ui.planProg || bnId(), esp = x.tipus === 'especial', tipus = x.tipus === 'tematic' || esp ? 'tematic' : 'dialeg';
   const lliures = episodisPla(pid).filter((g) => !fet(g, 'emes') && g.tipusEp === tipus);
   let g = tipus === 'tematic' ? lliures.find((e) => !e.tema) : lliures.find((e) => !e.classics?.[0]?.artista);
-  const nom = tipus === 'tematic' ? `Temàtic «${x.tema}»` : [x.classic?.artista, x.alternatiu?.artista].filter(Boolean).join(' ↔ ');
+  const nom = esp ? `Especial «${x.tema}»` : tipus === 'tematic' ? `Temàtic «${x.tema}»` : [x.classic?.artista, x.alternatiu?.artista].filter(Boolean).join(' ↔ ');
   const lloc = g ? `Ocuparà l'episodi ${g.numero}${g.emissio ? ` (${dataCurta(g.emissio)})` : ''}, que estava per decidir.`
     : `No queda cap ${tipus === 'tematic' ? 'temàtic' : 'diàleg'} per decidir: s'afegirà al final. Després fes «↻ Renumera».`;
-  if (!confirm(`Acceptar la proposta d'en David?\n\n${nom}\n\n${lloc}`)) return;
+  if (!confirm(`Passar aquesta idea a la planificació?\n\n${nom}\n\n${lloc}${esp ? "\n\nEl temàtic quedarà marcat com a ★ Especial." : ''}`)) return;
   if (!g) {
     g = nouEpPla(pid, tipus);
     g.numero = Math.max(0, ...episodisPla(pid).map((e) => Number(e.numero) || 0)) + 1;
     state.gravacions.push(g);
   }
-  if (tipus === 'tematic') { g.tema = x.tema; g.titol = `Temàtic ${x.tema}`; }
+  if (esp) { g.tema = x.tema; g.titol = x.tema; g.especial = true; }
+  else if (tipus === 'tematic') { g.tema = x.tema; g.titol = `Temàtic ${x.tema}`; }
   else {
     g.classics = [x.classic];
     g.contemporanis = x.alternatiu?.artista ? [x.alternatiu] : [];
     g.titol = titolDialeg({ classics: g.classics, contemporanis: g.contemporanis });
   }
-  if (x.notes) g.notes = [g.notes, `Proposta d'en David: ${x.notes}`].filter(Boolean).join('\n');
+  if (x.notes) g.notes = [g.notes, `Idea de ${autorIdea(x)}: ${x.notes}`].filter(Boolean).join('\n');
   Object.assign(x, { estat: 'acceptada', ep: g.numero, epId: g.id, resolta: ymd(new Date()) });
   save(); render(); setTimeout(() => vesPla(g.id), 60);
-  toast(`Proposta acceptada: episodi ${g.numero}.`);
+  toast(`Idea a la planificació: episodi ${g.numero}.`);
 }
 function descartaProposta(id) {
   const x = state.propostes.find((p) => p.id === id);
-  if (!x || !confirm('Descartar aquesta proposta? En David la veurà com a descartada.')) return;
+  if (!x || !confirm(x.autor === 'angel' ? 'Descartar aquesta idea?' : 'Descartar aquesta idea? En David la veurà com a descartada.')) return;
   Object.assign(x, { estat: 'descartada', resolta: ymd(new Date()) });
   save(); render();
 }
@@ -683,7 +698,7 @@ function renderPlanificacio(m) {
         <select data-filter="filtrePla" aria-label="Què es mostra">${filtres
           .map(([v, t]) => `<option value="${v}" ${(ui.filtrePla || 'tots') === v ? 'selected' : ''}>${t}</option>`).join('')}</select>
         <button class="btn nomes-angel" data-action="renumera">↻ Renumera</button>
-        ${musical ? '<button class="btn primary nomes-david" data-action="proposta">+ Proposta</button>' : ''}
+        ${musical ? '<button class="btn" data-action="proposta">💡 Nova idea</button>' : ''}
         <button class="btn" data-action="exporta-pla">⬇ Exporta</button>
         <button class="btn nomes-angel" data-action="correu-emissora">✉️ Correu emissora</button>
       </div>
@@ -2518,6 +2533,7 @@ $('#tabs').addEventListener('click', (e) => {
   if (b) { ui.view = b.dataset.view; render(); window.scrollTo(0, 0); }
 });
 $('#btnPotencial').addEventListener('click', () => openPersona(null, 'convidat', { potencial: true, estatPot: 'idea' }));
+$('#btnIdea').addEventListener('click', () => openProposta(null));
 $('#btnNova').addEventListener('click', () => {
   const avui = ymd(new Date());
   if (ui.view === 'calendari' && ui.mode === 'mes') return openGravacio(null, ui.diaSel >= avui ? ui.diaSel : avui);

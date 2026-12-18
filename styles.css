@@ -369,6 +369,7 @@ legend { font-size: 13px; color: var(--muted); padding: 0 4px; font-weight: 600;
     background: var(--ink); border: 1.5px solid var(--cream); color: var(--cream); box-shadow: none;
   }
   .top .btn.nou-pot { order: 1; }
+  .top .btn.nou-idea { border-color: #F2C14E; box-shadow: inset 0 0 0 1px #F2C14E; }
   .top .btn.primary.nova { order: 2; }
   .top .sync-pill { order: 3; min-width: 0; max-width: 34vw; }
   .top .sync-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
@@ -714,6 +715,13 @@ body:not(.perfil-david) .nomes-david { display: none !important; }
 .pla-prop-txt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pla-prop-b { display: flex; align-items: center; gap: 6px; }
 .pla-prop-e { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #FFE8B3; color: #0E0E0E; }
+.pla-avis-cap .btn { margin-left: auto; }
+.pla-prop .pla-avis-cap { display: flex; align-items: center; gap: 8px; }
+.idea-tipus { font-size: 11.5px; font-weight: 700; padding: 1px 7px; border-radius: 999px; color: #0E0E0E; margin-right: 4px; }
+.idea-tipus.t-tematic { background: var(--pla-tematic, #E7D3F5); }
+.idea-tipus.t-especial { background: var(--pla-especial); }
+.idea-notes { white-space: pre-line; }
+.top .btn.nou-idea { border-color: #F2C14E; }
 .pla-prop-e.e-acceptada { background: var(--pc-emes); } .pla-prop-e.e-descartada { background: var(--border); color: var(--muted); }
 .pcel input:disabled, .pc input:disabled { cursor: not-allowed; opacity: .45; }
 .pc:has(input:disabled) { cursor: not-allowed; }
