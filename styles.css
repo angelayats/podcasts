@@ -371,7 +371,9 @@ legend { font-size: 13px; color: var(--muted); padding: 0 4px; font-weight: 600;
   .top .btn.nou-pot { order: 1; }
   .top .btn.nou-idea { border-color: #F2C14E; box-shadow: inset 0 0 0 1px #F2C14E; }
   .top .btn.primary.nova { order: 2; }
-  .top .sync-pill { order: 3; min-width: 0; max-width: 34vw; }
+  .top .sync-pill { order: 3; min-width: 32px; max-width: 34vw; flex-shrink: 0; }
+  .top .sync-pill[data-estat=sense-clau], .top .sync-pill[data-estat=error], .top .sync-pill[data-estat=clau-dolenta] { flex-shrink: 1; }
+  .top .brand { min-width: 0; flex-shrink: 1; }
   .top .sync-pill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
   .nou-pot .txt, .nova .txt { display: none; }
   .nou-pot .plus { margin: 0; font-size: 19px; filter: saturate(1.6) drop-shadow(0 0 4px rgba(255, 200, 40, .55)); }
